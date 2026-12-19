@@ -27,6 +27,10 @@ function businessLocations(){
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const boxGeo=new T.BoxGeometry(), cylinder=new T.CylinderGeometry(.5,.5,1,16)
 const colors=[0x242433,0x513347,0x753958,0x424953,0x263a49,0xc65d4c,0x56adcf,0x874ad7,0xaf8061,0x192837,0x9eaebe,0x49e5ff,0xd266a9,0xfae3b2,0x84a4a8]
+const masonry=new T.TextureLoader().load(new URL('../materials/red_brick_03_Diffuse.jpg',import.meta.url).href)
+masonry.colorSpace=T.SRGBColorSpace;masonry.wrapS=masonry.wrapT=T.RepeatWrapping
+masonry.repeat.set(3,1.3)
+const wallMaterial=new T.MeshStandardMaterial({map:masonry,color:0x8f8298,roughness:.96})
 const cached=new Map()
 const models=new Map()
 function actor(id,scene,x,z,turn){
@@ -63,6 +67,13 @@ function room(v,index){
   box(side*1.65,1.45,.05,.135,2.9,.22,color,false,true)
  }
  box(0,3.65,0,3.35,1.5,.36,0x262334)
+ for(const m of scene.children.slice(2,8))if(m.isMesh&&m.geometry===boxGeo)m.material=wallMaterial
+ for(const side of [-1,1]){
+  box(side*6.09,1.83,.22,.29,3.66,.27,0x43394a)
+  box(side*3.92,.31,.22,4.32,.57,.23,0x4c4854)
+  box(side*3.92,2.7,.23,4.32,.13,.22,0x786178)
+  for(const x of [2,3.2,4.4,5.6])box(side*x,1.39,.205,.09,2.07,.13,0x31293b)
+ }
  box(0,2.94,.05,3.35,.1,.21,color,false,true)
  for(const z of [-3,-8,-13]){
  box(0,4.21,z,8,.065,.11,color,false,true)

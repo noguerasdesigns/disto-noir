@@ -39,6 +39,22 @@ export function frontage(o,part,detail){
  bay(-half+.45,1.65,.01,.106,3.3,.13,0x171923)
  }
  }
+ if(detail>0 && side===Math.floor(seed*4)){
+ const run=w*.39
+ for(let level=0;level<3;level++){
+ const y=4.38+level*3.14
+ if(y>h-1)break
+ bay(-run*.73,y,.51,run,.14,1.28,steel)
+ bay(-run*.73,y+.91,1.1,run,.06,.09,dark)
+ for(let rung=0;rung<=8;rung++)bay(-run*1.23+run*rung/8,y+.45,1.1,.055,.91,.061,dark)
+ if(y+3.14<h){
+ for(let tread=0;tread<11;tread++){
+ bay(-run*.3+run*tread/12,y+tread*.283,.75,run*.122,.078,.57,steel)
+ bay(-run*.3+run*tread/12,y+.52+tread*.283,1.04,.043,1.04,.052,dark)
+ }
+ }
+ }
+ }
  for(let y=5.48,level=0;y<h-.88;y+=3.14,level++){
  const close=detail>0&&level<6
  const balcony=close&&((level+side+Math.floor(seed*10))%3===0)
