@@ -7,12 +7,6 @@ soundIcon()
 sound.onclick=async()=>{
  if(!audio){
  audio=new AudioContext()
- const buf=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate)
- let a=buf.getChannelData(0)
- for(let i=0;i<a.length;i++)a[i]=(Math.random()-.5)*.19
- let src=audio.createBufferSource(),filter=audio.createBiquadFilter()
- src.buffer=buf;src.loop=true;filter.frequency.value=1700
- src.connect(filter).connect(audio.destination);src.start()
  for(let frequency of [73.42,110,146.4,174.61]){
  let o=audio.createOscillator(),g=audio.createGain()
  o.frequency.value=frequency;g.gain.value=.021;o.connect(g).connect(audio.destination);o.start()

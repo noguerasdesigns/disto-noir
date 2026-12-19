@@ -5,6 +5,7 @@ export function district(i,j){
  const x=i*block+20,z=j*block+20,items=[]
  function add(kind,x,z,w,d,h,seed){items.push({kind,x,z,w,d,h,seed})}
  const s=hash(i,j)
+ if(i===-1&&j===-1)add("car",-3.12,-11.3,2,4.55,1.6,0)
  if(s<.11){
  for(let a of [-10,10])for(let b of [-10,10])add('tree',x+a,z+b,.65,.65,5,s)
  add('plaza',x,z,6,6,1,s)
@@ -16,7 +17,8 @@ export function district(i,j){
  }
  }
  for(let a of [-1,1]){
- add('lamp',x+a*15.6,z+a*14,.16,.16,4,s)
+ add('lamp',x+a*15.3,z+a*14,.16,.16,4,s)
+ add("tree",x+a*14.9,z-a*1.1,.45,.45,5,s)
  if(hash(i+a,j)>.34)add('car',x+a*16.8,z-a*7,1.9,4.4,1.45,s)
  }
  return items

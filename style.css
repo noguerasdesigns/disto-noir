@@ -1,9 +1,9 @@
 @font-face{font-family:Poster;src:url(anton.woff2)}
 @font-face{font-family:Mono;src:url(ibm-plex-mono.woff2)}
 *{box-sizing:border-box}
-body{margin:0;background:#090616;color:#fff6df;font:16px Mono;overflow:hidden;--red:#ff254e}
+body{margin:0;background:#090616;color:#fff6df;font:16px Mono;overflow:hidden;--red:#ed2435}
 #world,main{position:fixed;inset:0}
-#world{background:url(alley.jpg) 80% center/cover}
+#world{background:#090d16}
 #world:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#070311eb,transparent 62%)}
 canvas{position:absolute;pointer-events:none;z-index:1}
 section{position:absolute;left:9%;top:50%;transform:translateY(-50%)}
@@ -28,3 +28,12 @@ button:hover,button:focus-visible{color:#100818;background:#fff5df}
  section{left:7%;top:auto;bottom:9%;transform:none}
  h1{font-size:min(16vh,21vw)}
 }
+#world{background:#0c0f1b}
+#world:before{z-index:2;background:linear-gradient(90deg,#030513eb,transparent 76%)}
+.playing #world:before{display:none}
+#world canvas{z-index:0}
+main{z-index:3}
+#map{display:none;position:fixed;right:20px;top:20px;width:clamp(145px,14vw,228px);height:auto;z-index:5;border:2px solid #94adbf99;box-shadow:0 4px 24px #02050cb0}
+.playing #map{display:block}
+.playing #sound{right:auto;left:85px}
+@media(max-width:650px){#map{width:113px;right:10px;top:10px}}
