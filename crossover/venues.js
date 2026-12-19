@@ -2,6 +2,7 @@ import * as T from '../three.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {BUSINESS_CATALOG,businessPlan,businessPropParts} from './catalog.js'
+import {loadUnityInterior} from './unity-interiors.js'
 import {district} from '../city.mjs'
 
 const venues=[
@@ -80,6 +81,7 @@ function room(v,index){
  }
  const sign=label(name,color,1024,144)
  sign.scale.set(8,1.12,1);sign.position.set(0,3.4,-15.75);scene.add(sign)
+ const fitoutStart=scene.children.length
  const spec={category,width:12,depth:16,height:4.2,layoutIndex:index%5,layoutSeed:index,facadeSeed:index}
  for(const item of businessPlan(spec)){
   if(item.solid)solid.push({x:item.x,z:-item.z,w:item.w,d:item.d})
@@ -96,9 +98,19 @@ function room(v,index){
    const tile=box((i-3)*.66,.019,-9+(j-3)*.66,.62,.038,.62,color,false,true)
    tile.material=tile.material.clone();tiles.push(tile)
   }
-  cast.forEach((id,i)=>actor(id,scene,i===0?0:i===1?-4.7:4.7,i===0?-14.45:-9.2,i===0?0:i===1?1.24:-1.24))
+
  }
  const result={scene,solid,tiles,bpm,color:new T.Color(color),index}
+ const authoredKey=name==='Ocho Nights'?'ocho-nights':['convenience','restaurant','cafeteria','boutique'].includes(category)?category:null
+ const placeholders=scene.children.slice(fitoutStart)
+ if(authoredKey)loadUnityInterior(authoredKey).then(({group,colliders})=>{
+  for(const item of placeholders)scene.remove(item)
+  result.tiles.length=0
+  result.solid.splice(5,result.solid.length-5,...colliders)
+  scene.add(group)
+  result.collisionChanged=true
+ }).catch(error=>console.warn('Unity fit-out:',error))
+ if(bpm)cast.forEach((id,i)=>actor(id,scene,i===0?0:i===1?-4.7:4.7,i===0?-14.45:-9.2,i===0?0:i===1?1.24:-1.24))
  cached.set(v,result);return result
 }
 function label(name,color,w=768,h=128){
@@ -154,9 +166,16 @@ export function nightlife(city){
      const r=l.room=room(v,venues.indexOf(v)),w=tower.w/13,d=tower.d/16
      r.scene.position.set(door,.152,v[3]);r.scene.rotation.y=side*Math.PI/2;r.scene.scale.set(w,.825,d)
      city.add(r.scene)
-     l.colliders=r.solid.map(p=>({x:door+side*p.z*d,z:v[3]-side*p.x*w,w:p.d*d,d:p.w*w}))
+     r.collisionChanged=true
     }
-    if(l.room)l.room.scene.visible=near
+    if(l.room){
+     l.room.scene.visible=near
+     if(l.room.collisionChanged){
+      const w=tower.w/13,d=tower.d/16
+      l.colliders=l.room.solid.map(p=>({x:door+side*p.z*d,z:v[3]-side*p.x*w,w:p.d*d,d:p.w*w}))
+      l.room.collisionChanged=false
+     }
+    }
     if(near)result.push(...l.colliders)
    }
    return result

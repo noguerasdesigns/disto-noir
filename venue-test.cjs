@@ -4,6 +4,8 @@ const {chromium}=require('playwright')
  try{
  const p=await b.newPage({reducedMotion:'reduce'})
  const errors=[]
+ const originalClub=p.waitForResponse(response=>response.url().includes('/unity/ocho-nights.glb')&&response.ok(),{timeout:30000})
+ originalClub.catch(()=>{})
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await p.route('**/game.js?*',async route=>{
@@ -21,6 +23,7 @@ const {chromium}=require('playwright')
  await walk('a',()=>window.testPosition?.[0]<-5)
  await walk('w',()=>window.testPosition?.[2]<-12.1)
  await walk('a',()=>window.testPosition?.[0]<-8)
+ await originalClub
  await p.waitForLoadState('networkidle')
  await p.locator('#sound').click()
  await p.waitForTimeout(900)
