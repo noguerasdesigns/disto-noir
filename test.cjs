@@ -1,23 +1,19 @@
-const {chromium}=require(process.cwd()+'/node_modules/playwright')
+const {chromium}=require('playwright')
 ;(async()=>{
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
-for(const [width,height] of [[1440,900],[820,1080],[390,844]]){
-let p=await browser.newPage({reducedMotion:'reduce',viewport:{width,height}})
-p.on('pageerror',console.log)
+let p=await browser.newPage({viewport:{width:1280,height:720}})
+p.on('pageerror',console.log);p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(-500))})
 await p.goto(process.argv[2]||'http://127.0.0.1:8197/')
-await p.evaluate(()=>document.fonts.ready)
-const snap=async n=>p.screenshot({path:'/tmp/d'+width+n+'.jpg'})
-await snap(0)
-console.log(width,await p.locator('canvas').count())
-let c=t=>p.getByRole('button',{name:t}).last().click({timeout:3000})
-await c('Start case');await c('Back to alley');await snap(1);if(await p.locator('body.pc').count())await c('Illustrated view')
-for(let i=0;i<5;i++){await p.locator('.p'+i).click({timeout:3000});await c('Back to alley')}
-await p.reload();await c('Continue');await c('Notebook')
-for(let t of ['Iris','Sol','Ren']){await c(t);await c('Notebook')}
-await c('Make a case');await c('Sol');await c('Taxi');await c('Try again');await c('Ren');await c('Key rack');await c('End case');await c('Replay')
+await p.getByText('Enter city').click({timeout:8000})
+await p.waitForTimeout(800)
+await p.screenshot({path:'/tmp/d7.jpg'})
+await p.keyboard.down('Shift');await p.keyboard.down('w');await p.waitForTimeout(2000);await p.keyboard.up('w')
+await p.keyboard.down('ArrowRight');await p.waitForTimeout(700);await p.keyboard.up('ArrowRight')
+await p.mouse.move(650,350);await p.mouse.down();await p.mouse.move(880,340,{steps:4});await p.mouse.up()
+await p.screenshot({path:'/tmp/d8.jpg'})
+await p.keyboard.press('m');await p.waitForFunction(()=>!!document.pointerLockElement,null,{timeout:4000})
+await p.keyboard.press('m');await p.keyboard.press('p');await p.getByText('Resume').click({timeout:3000})
 console.log('OK')
-await p.close()
-}
 }finally{await browser.close()}
 })()

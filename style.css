@@ -16,46 +16,15 @@ button{font:bold 14px Mono;text-transform:uppercase;letter-spacing:.06em;border:
 section button{font:22px Poster;word-spacing:.4em;min-width:220px;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 button:hover,button:focus-visible{color:#100818;background:#fff5df}
 #sound{position:fixed;top:20px;right:20px;z-index:4;padding:11px;display:grid;border:1px solid #ffffff70}
+.playing main{touch-action:none;cursor:grab}
+.playing main:active{cursor:grabbing}
 .playing #world{background:none}
-.playing main{overflow-x:auto}
-.scene{position:relative;width:max(100vw,166dvh);height:100%;background:url(alley.jpg) center/100% 100%}
-.playing canvas{z-index:2}
-header,footer{position:fixed;left:18px;z-index:3}
-header{top:18px;background:#090616de;padding:12px 18px;font:24px/1.1 Poster;text-transform:uppercase}
-header small,dialog small,b{color:#ff5276}
-footer{bottom:14px;display:flex;gap:6px}
-.pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border:2px solid #fff;border-radius:50%;padding:0;background:#0b001acc;box-shadow:0 0 0 6px #ff22584a;font:26px Mono}
-.done{color:#70ffec;border-color:currentColor}
-.p0{left:29%;top:60%}.p1{left:11%;top:40%}.p2{left:53%;top:29%}.p3{left:47%;top:91%}.p4{left:50%;top:57%}
-dialog{background:#0d0919;color:inherit;width:min(470px,94vw);max-height:92dvh;padding:clamp(18px,4vw,34px);border:0;border-top:5px solid var(--red)}
-dialog::backdrop{background:#050115ad}
-dialog button{width:100%;margin-top:6px;text-align:left;background:#261c34}
-.back{background:transparent;color:#ddd1e4}
-h2{font:36px/1.2 Poster;margin:16px 0;text-transform:uppercase}
-p{font:17px/1.48 system-ui}
+#pause{position:absolute;top:20px;left:20px;background:#0b0416bd}
+#stick{position:fixed;bottom:35px;left:30px;border:1px solid #fffc;width:110px;height:110px;border-radius:50%;background:#19092855;display:none}
+#stick i{position:absolute;left:35px;top:35px;border-radius:50%;width:38px;height:38px;background:#fff9}
+@media(pointer:coarse){#stick{display:block}}
 @media(max-aspect-ratio:1/1){
  #world{background-position:91% center}
  section{left:7%;top:auto;bottom:9%;transform:none}
  h1{font-size:min(16vh,21vw)}
- section small{font-size:10px}
- footer{bottom:0;left:0;width:100%;justify-content:space-between}
- .scene{width:145dvh}
- .p3{top:86%}
 }
-@media(max-height:550px){.p3{top:83%}section button{padding:8px}header{font-size:18px}}
-.pan{position:fixed;top:72%;padding:10px;font-size:19px;background:#0d0919cf}
-.right{right:0}
-.left{left:0}
-@media(max-aspect-ratio:1/1) and (min-height:720px){.p3{top:90%}}
-@media(max-height:550px){footer{left:auto;right:8px;bottom:6px}footer button{padding:10px;font-size:12px}.p3{top:91%;left:44%}}
-.pc main{touch-action:none;overflow:hidden;cursor:crosshair}
-.pc canvas{z-index:0}
-.pc footer{left:50%;transform:translateX(-50%);width:max-content;right:auto}
-.pc header,#tips,output{pointer-events:none}
-#tips,output{position:fixed;left:50%;transform:translateX(-50%);background:#090616df;padding:10px 15px;font-size:13px;text-align:center;width:max-content;max-width:65%}
-#tips{top:22px}
-output{bottom:84px;color:#ffedce;border-left:4px solid var(--red);font-size:16px}
-output:empty{display:none}
-.pc .pin{font-size:18px;width:34px;height:34px;box-shadow:0 0 0 4px #ff22584a;top:0;left:0}
-@media(max-width:1100px){#tips{top:100px;font-size:11px}.pc footer button{padding:12px 7px;font-size:11px}}
-.locked main:after{content:"";position:fixed;left:50%;top:50%;background:#fff;width:5px;height:5px;border-radius:50%;box-shadow:0 0 3px black;pointer-events:none}

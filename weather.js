@@ -18,9 +18,9 @@ function resize(){
 }
 resize()
 addEventListener('resize',resize)
-const city=new T.Scene(), eye=new T.PerspectiveCamera(64,1,.06,65)
-city.background=new T.Color(0xe22767)
-city.fog=new T.FogExp2(0xb21957,.048)
+const city=new T.Scene(), eye=new T.PerspectiveCamera(64,1,.06,125)
+city.background=new T.Color(0xb02561)
+city.fog=new T.FogExp2(0xb02561,.021)
 const pink=0xff174e, cyan=0x75f8ff,ink=0x09071a
 const cube=new T.BoxGeometry(), mats=new Map()
 function mesh(g,c,x,y,z,parent=city){
@@ -30,199 +30,187 @@ function mesh(g,c,x,y,z,parent=city){
 function box(x,y,z,w,h,d,c,parent){
  const m=mesh(cube,c,x,y,z,parent);m.scale.set(w,h,d);return m
 }
-function sign(text,x,y,z,w,h,color,rot=0){
- const a=document.createElement('canvas');a.width=512;a.height=256
- const ctx=a.getContext('2d');ctx.fillStyle='#13091e';ctx.fillRect(0,0,512,256)
- ctx.strokeStyle=ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=23;ctx.lineWidth=7;ctx.strokeRect(12,12,488,232)
- ctx.textAlign='center';ctx.font='bold 150px sans-serif';ctx.fillText(text,256,183,466)
+import {limit,block,district,move} from './city.mjs'
+const pos=new T.Vector3(0,1.65,8)
+function batch(cap,material,g=cube){
+ const obj=new T.InstancedMesh(g,material,cap)
+ obj.count=0;obj.frustumCulled=false;city.add(obj)
+ return obj
+}
+const wall=new T.MeshBasicMaterial()
+wall.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 local;varying vec3 norm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));local.y+=instanceMatrix[3].y;norm=normal;')
+ s.fragmentShader='varying vec3 local;varying vec3 norm;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float u=abs(norm.x)>.5?local.z:local.x;
+ vec2 v=vec2(u/1.65,local.y/3.);
+ vec2 f=fract(v);
+ vec3 neon=diffuseColor.rgb;
+ vec3 base=vec3(.008,.003,.022)*(norm.x!=0.?1.:2.);
+ float lit=fract(sin(dot(floor(v),vec2(36.2,92.6)))*1587.3);
+ if(f.x>.09&&f.x<.91&&f.y>.15&&f.y<.87)base+=neon*(lit>.69?.65:.038);
+ if(f.y<.055)base*=.2;
+ if(local.y<3.5){
+ base=vec3(.008,.003,.017);
+ if(f.x>.075&&f.x<.925&&local.y<2.65&&local.y>.18)base+=neon*(.09+.24*pow(local.y/2.65,4.));
+ if(local.y>2.75&&local.y<2.86)base=neon;
+ if(local.y<2.7&&abs(fract(local.y*4.)-.5)<.08)base*=.42;
+ }
+ diffuseColor.rgb=base;`)
+}
+const towers=batch(240,wall),props=batch(9500,new T.MeshBasicMaterial()),leaves=batch(300,new T.MeshBasicMaterial(),new T.IcosahedronGeometry(1))
+const labels=['MERIDIAN','HOTEL','夜 市','NOODLES','ARCADE','CINEMA','地下鉄','TAXI','JAZZ','VINYL','MOTEL','電 気']
+const palette=[0xff164d,0x8660ff,0x24daff,0xff2ca6,0xff7243]
+const signs=labels.map((t,i)=>{
+ const a=document.createElement('canvas');a.width=512;a.height=128
+ const c=a.getContext('2d');c.fillStyle='#100619';c.fillRect(0,0,512,128)
+ c.fillStyle=c.strokeStyle=c.shadowColor='#'+palette[i%5].toString(16);c.shadowBlur=19;c.lineWidth=4;c.strokeRect(6,6,500,116);c.textAlign='center';c.font='900 89px sans-serif';c.fillText(t,256,96,462)
  const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace
- let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,side:T.DoubleSide}))
- m.position.set(x,y,z);m.rotation.y=rot;city.add(m)
+ return batch(800,new T.MeshBasicMaterial({map,side:T.DoubleSide}),new T.PlaneGeometry())
+})
+const mat=new T.Matrix4(),color=new T.Color()
+function put(b,x,y,z,w,h,d,c){
+ const i=b.count++
+ mat.makeScale(w,h,d);mat.setPosition(x,y,z);b.setMatrixAt(i,mat)
+ if(c!==undefined)b.setColorAt(i,color.setHex(c))
 }
-for(let s of [-1,1]){
- for(let i=0;i<11;i++){
- let z=12-i*4
- box(s*6.6,9,z,3,19,4,i%2?0x180f30:0x22112c)
- box(s*5,2,z, .28,4,.25,ink)
- box(s*4.95,3.8,z,.55,.24,4,ink)
- box(s*4.75,3.7,z,.06,.055,3.9,i%3?pink:cyan)
- for(let j=0;j<5;j++){
- box(s*5.07,5+j*2.6,z,.09,1.65,3.3,ink)
- for(let k=-1;k<=1;k++)box(s*5,5+j*2.6,z+k,.08,1.4,.88,(i+j+k)%4?0x351440:j%2?0xf93475:0x768cff)
+let ix,iz,solid=[]
+function build(){
+ const X=Math.floor(pos.x/block),Z=Math.floor(pos.z/block)
+ if(ix===X&&iz===Z)return
+ ix=X;iz=Z;solid=[]
+ const all=[props,towers,leaves,...signs]
+ for(const b of all)b.count=0
+ const part=(...a)=>put(props,...a)
+ for(let i=X-3;i<=X+3;i++)for(let j=Z-3;j<=Z+3;j++){
+ const items=district(i,j)
+ if(!items.length)continue
+ solid.push(...items)
+ for(const {kind,x,z,w,d,h,seed} of items){
+ const col=palette[Math.floor(seed*5)]
+ if(kind==='tower'){
+ put(towers,x,h*.5,z,w,h,d,col)
+ part(x,h,z,w+.14,.26,d+.14,col)
+ part(x,h+1,z,4,2,4,ink)
+ const sign=signs[(Math.floor(seed*signs.length)+Math.abs(i+2*j))%signs.length]
+ for(const a of [-1,1]){
+ const height=3.65+Math.floor(seed*3)*.44
+ const width=4.8+seed*3
+ mat.makeRotationY(a>0?0:Math.PI).scale(new T.Vector3(width,1.45,1)).setPosition(x,height,z+a*(d*.5+.04))
+ sign.setMatrixAt(sign.count++,mat)
+ mat.makeRotationY(a*Math.PI*.5).scale(new T.Vector3(width,1.45,1)).setPosition(x+a*(w*.5+.04),height,z)
+ sign.setMatrixAt(sign.count++,mat)
+ part(x,2.69,z+a*d*.5,w-.36,.17,1.36,ink)
+ part(x,2.61,z+a*(d*.5+.68),w-.36,.056,.06,col)
+ part(x+a*w*.5,2.69,z,.95,.17,d-.36,ink)
+ part(x+a*(w*.5+.47),2.61,z,.06,.056,d-.36,col)
+ part(x,1.19,z+a*(d*.5+.02),1.86,2.38,.12,ink)
+ part(x+a*(w*.5+.02),1.19,z,.12,2.38,1.86,ink)
  }
- for(let k=0;k<10;k++)box(s*5.02,.3+k*.31,z+.28,.12,.26,3.15,0x24132c)
+ for(const a of [-1,1]){
+ part(x+a*w*.49,2.4,z,.24,4.8,d+.24,ink)
+ part(x+a*w*.49,2.75,z,.28,.045,d+.27,col)
  }
- for(let i=0;i<6;i++)box(s*(5+i*.24),6,-24-i,1,20,2,ink)
+ if(seed>.33)part(x+w*.5,8,z+d*.5,.25,9,.25,col)
+ }else if(kind==='car'){
+ part(x,.58,z,w,.79,d,ink)
+ part(x,1.14,z,w-.23,.54,2.42,0x211736)
+ part(x,1.43,z,w-.2,.06,2.43,col)
+ for(let a of [-.62,.62]){
+ part(x+a,.72,z+2.21,.52,.14,.04,cyan)
+ part(x+a,.72,z-2.21,.52,.14,.04,pink)
+ for(let b of [-1.34,1.34])part(x+a,.32,z+b,.61,.64,.7,0x040212)
+ }
+ }else if(kind==='lamp'){
+ part(x,2,z,.16,4,.16,ink);part(x,4,z,1.7,.16,.32,ink);part(x,3.9,z,1.58,.07,.29,cyan)
+ }else if(kind==='tree'){
+ part(x,2,z,.62,4,.62,ink);put(leaves,x,4,z,2.8,2,2.7,0x801447)
+ put(leaves,x+.6,5,z,2,1.45,2,0xf72f69)
+ }else{
+ part(x,.43,z,6,.86,6,ink);part(x,.89,z,5.9,.1,5.9,cyan)
+ for(let k=0;k<5;k++)part(x,2+k*1.1,z,3-k*.4,.28,3-k*.4,col)
+ }
+ }
+ }
+ for(const b of all){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
 }
-for(let i=0;i<5;i++){
- sign('HOTEL'[i],3.4,9-i*1.05,-6,1.08,1.06,'#ff405d')
-}
-sign('MERIDIAN',3.68,3,-6,2.8,.7,'#ffda95')
-box(3.7,1.4,-6.3,2.8,3,.45,ink)
-for(let x of [3.18,4.22])box(x,1.27,-6.04,.94,2.5,.05,0xff7244)
-box(2.5,1.26,-5.91,.7,1,.22,0x572035)
-for(let x of [2.3,2.5,2.7])box(x,1.4,-5.78,.06,.22,.04,0xffc060)
-sign('TEL',-4,2.5,2,1,.49,'#72faff',.65)
-box(-4,1.25,2,.9,2.25,.7,ink)
-box(-4,1.55,2.36,.8,1.1,.05,0x396693)
-box(-4.21,1.55,2.42,.14,.76,.1,ink)
-box(-4,2.15,2.41,.9,.07,.1,cyan)
-sign('夜 雨',-3.8,5.6,-2,2.25,1.24,'#ea41ff')
-sign('BAR',4,4.3,4,1.8,.84,'#54eaff')
-box(-3.4,.64,-3,2.12,.83,4.4,ink)
-box(-3.4,1.28,-3.4,1.88,.72,2.3,0x201436)
-box(-3.4,1.27,-2.22,1.78,.55,.05,0x344373)
-box(-3.4,1.67,-3.4,1.95,.09,2.4,pink)
-sign('TAXI',-3.4,1.9,-3.25,.87,.38,'#ffcc44')
-for(let x of [-4.14,-2.66]){
- box(x,.72,-.76,.49,.23,.1,cyan)
- for(let z of [-4.4,-1.6])box(x,.35,z,.68,.66,.76,0x05040b)
-}
-box(-3.4,.39,-.7,2.15,.08,.12,0x99719c)
-box(.94,.04,3,.65,.06,.41,0xffc265).rotation.y=.33
-box(.94,.08,3,.1,.02,.1,pink)
-const floor=box(0,-.08,-6,14,.16,42,ink)
+const floor=box(0,-.08,0,2000,.16,2000,ink)
 floor.material=new T.ShaderMaterial({
  vertexShader:'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
  fragmentShader:`varying vec3 p;
  float hash(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.54);}
  void main(){
- float a=hash(floor(p.xz*vec2(6.,69.))),b=hash(floor(p.xz*vec2(1.8,19.)));
- float x=p.x+(a+b-1.)*.81;
- vec3 c=vec3(.045,.026,.095)+(.22+a*b)*(
- vec3(.92,.012,.17)*exp(-abs(x-2.94)*1.4)+vec3(.08,.46,.74)*exp(-abs(x+3.5)*1.8)
- +vec3(.62,.01,.17)*exp(-abs(x)*.95));
+ vec2 q=mod(p.xz+20.,40.)-20.;
+ float a=hash(floor(p.xz*vec2(5.,65.))),b=hash(floor(p.xz*vec2(1.8,17.)));
+ float x=q.x+(a+b-1.)*.91;
+ vec3 c=vec3(.05,.024,.095)+(.18+a*b)*(
+ vec3(.94,.012,.24)*exp(-abs(x-3.2)*.87)+vec3(.09,.44,.82)*exp(-abs(x+3.5)*1.5)
+ +vec3(.78,.015,.27)*exp(-abs(q.y+3.+b)*.85));
+ if(min(abs(q.x),abs(q.y))>4.)c+=vec3(.07,.026,.07)*a;
+ if((abs(abs(q.x)-5.)<.7&&abs(q.y)<3.&&fract(q.y*1.5)<.62)||(abs(abs(q.y)-5.)<.7&&abs(q.x)<3.&&fract(q.x*1.5)<.62))c+=vec3(.21,.13,.21)*(.5+a);
  if(fract(p.z*.68)<.012||fract(p.x*.5)<.006)c*=.24;
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(mix(c,vec3(.69,.145,.38),smoothstep(14.,82.,distance(cameraPosition,p))),1.);
  }`})
-for(let z of [-22,13]){
- for(let i=-3;i<=3;i++){
- const h=7+Math.cos(i*2)*4
- box(i*2,h/2,z,2,h,2,ink)
- for(let j=0;j<h-1;j++)for(let k of [-.5,.2]){
- box(i*2+k,j+.5,z-Math.sign(z)*1.05,.4,.36,.12,(i+j)%3?0x381236:0xff9258)
- }
- }
+for(const s of [-1,1]){
+ box(s*(limit+1),1,0,1,2,1612,ink);box(0,1,s*(limit+1),1612,2,1,ink)
+ box(s*(limit+1),2,0,1,.08,1612,pink);box(0,2,s*(limit+1),1612,.08,1,pink)
 }
-for(let z of [-12,10.5]){
- box(0,3.4,z,10,.4,.35,ink)
- for(let i=-4;i<=4;i++)box(i,3.28,z,.7,.06,.39,pink)
+const keys=new Set(),start=main.querySelector('button'),title=main.querySelector('section')
+let active=false,yaw=0,pitch=-.045,drag,joy,ax=0,az=0
+function reset(){keys.clear();drag=joy=null;ax=az=0;const i=main.querySelector('i');if(i)i.style.transform=''}
+function pause(){
+ active=false;reset();document.exitPointerLock?.()
+ document.body.className='';main.replaceChildren(title);start.textContent='Resume  →'
 }
-for(let j=0;j<8;j++){
- box(-2.7+j*.75,.012,-9,.46,.02,1.6,0x723046)
-}
-for(let s of [-1,1])for(let i=0;i<7;i++){
- box(s*4.78,.1,i*3-8,.45,.2,2.98,0x1d1428)
- box(s*4.55,.18,i*3-8,.04,.055,2.94,0x802157)
-}
-const pos=new T.Vector3(), keys=new Set(), ray=new T.Raycaster(), ground=new T.Plane(new T.Vector3(0,1,0),0)
-const points=[[-3.3,1,-.6,-1.75,.1],[-4,1.66,2.5,-3,3.2],[3.65,2.52,-5.9,3.58,-4.6],[.94,.35,3,.94,4.1],[2.5,1.4,-5.7,2.25,-4.55]]
-const markers=points.map(([x,y,z])=>new T.Vector3(x,y,z))
-const active=()=>document.body.classList.contains('pc')
-let yaw=0,pitch=0,target,inspect,near=-1,drag,pins=[],hint,started=0
-const clamp=T.MathUtils.clamp
-function interact(i){
- target=null;keys.clear();inspect(i)
- pins[i].textContent='✓';pins[i].classList.add('done')
-}
-function approach(i){
- const [,,,x,z]=points[i]
- target={x,z,i}
-}
-window.walkAlley=fn=>{
- pos.set(0,1.62,8);yaw=0;pitch=-.13;target=null;inspect=fn;near=-1
- hint=main.querySelector('output');started=performance.now()
- pins=points.map((_,i)=>{
- const b=btn(found.has(i)?'✓':'+',()=>approach(i),'pin p'+i+(found.has(i)?' done':''))
- b.setAttribute('aria-label',clues[i][0]);b.title=clues[i][0];main.append(b);return b
- })
+start.disabled=false;start.textContent='Enter city  →'
+start.onclick=()=>{
+ active=true;document.body.className='playing'
+ main.innerHTML='<button id="pause" aria-label="Pause">Ⅱ</button><div id="stick"><i></i></div>'
+ main.querySelector('button').onclick=pause
 }
 addEventListener('keydown',e=>{
- if(!active()||panel.open||e.metaKey||e.ctrlKey||e.altKey)return
- const k=e.code
- if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
- e.preventDefault();keys.add(k);target=null
- }
+ if(!active||e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.code.startsWith('Arrow'))e.preventDefault()
+ keys.add(e.code)
  if(e.repeat)return
- if(k==='KeyE'&&near>=0)interact(near)
- if(k==='KeyN'){keys.clear();target=null;book()}
- if(k==='KeyM'){
+ if(e.code==='KeyP'||e.code==='Escape'&&!document.pointerLockElement)pause()
+ if(e.code==='KeyM'){
  if(document.pointerLockElement)document.exitPointerLock()
  else main.requestPointerLock()?.catch(()=>{})
  }
- if(k==='KeyR'){yaw=0;pitch=-.13}
 })
 addEventListener('keyup',e=>keys.delete(e.code))
-addEventListener('blur',()=>{keys.clear();target=drag=null})
-document.addEventListener('mousemove',e=>{
- if(document.pointerLockElement!==main||panel.open)return
- yaw-=e.movementX*.0026;pitch=clamp(pitch-e.movementY*.0026,-1.42,1.2)
-})
-document.addEventListener('pointerlockchange',()=>{drag=null})
-main.addEventListener('pointerdown',e=>{
- if(!active()||e.target!==main)return
- if(document.pointerLockElement===main){
- if(near>=0)interact(near)
- else{
- const i=pins.findIndex(b=>{const r=b.getBoundingClientRect();return !b.hidden&&Math.hypot(r.x+17-innerWidth/2,r.y+17-innerHeight/2)<35})
- if(i>=0)approach(i)
- }
- return
- }
+addEventListener('blur',reset)
+function look(x,y){yaw-=x*.003;pitch=T.MathUtils.clamp(pitch-y*.003,-1.44,1.44)}
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===main)look(e.movementX,e.movementY)})
+main.onpointerdown=e=>{
+ if(!active||e.target.closest('button')||document.pointerLockElement)return
  main.setPointerCapture(e.pointerId)
- drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}
-})
-main.addEventListener('pointermove',e=>{
- if(!drag)return
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(Math.hypot(dx,dy)>4)drag.moved=true
- if(drag.moved){yaw=drag.yaw-dx*.005;pitch=clamp(drag.pitch-dy*.005,-1.42,1.2)}
-})
-main.addEventListener('pointercancel',()=>drag=null)
-main.addEventListener('pointerup',e=>{
- if(!drag)return
- let click=!drag.moved;drag=null
- if(!click)return
- ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},eye)
- const p=ray.ray.intersectPlane(ground,new T.Vector3())
- if(p)target={x:clamp(p.x,-4.2,4.2),z:clamp(p.z,-5,9)}
-})
-function update(dt,t){
- if(panel.open&&document.pointerLockElement)document.exitPointerLock()
- document.body.classList.toggle('locked',!!document.pointerLockElement)
- if(panel.open){keys.clear();drag=target=null}
+ if(e.target.closest('#stick'))joy=e.pointerId
+ else drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}
+}
+main.onpointermove=e=>{
+ if(joy===e.pointerId){
+ const x=e.clientX-86,y=e.clientY-innerHeight+91,l=Math.max(40,Math.hypot(x,y))
+ ax=x/l;az=-y/l;main.querySelector('i').style.transform='translate('+ax*38+'px,'+-az*38+'px)'
+ }else if(drag?.id===e.pointerId){
+ look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;drag.moved=true
+ }
+}
+main.onpointerup=main.onpointercancel=e=>{
+ if(e.pointerId===joy){joy=null;ax=az=0;main.querySelector('i').style.transform=''}
+ if(drag?.id===e.pointerId){
+ if(!drag.moved&&e.pointerType==='mouse'&&e.type==='pointerup')main.requestPointerLock()?.catch(()=>{})
+ drag=null
+ }
+}
+function update(d){
+ build()
  const down=(a,b)=>Number(keys.has(a)||keys.has(b))
- const f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
- let x=r*Math.cos(yaw)-f*Math.sin(yaw),z=-r*Math.sin(yaw)-f*Math.cos(yaw)
- if(target){
- x=target.x-pos.x;z=target.z-pos.z
- if(Math.hypot(x,z)<.05){
- const i=target.i;target=null
- if(i!=null)interact(i)
- }
- }
- let len=Math.hypot(x,z),step=Math.min(dt*4.4,len)/(len||1)
- let nx=clamp(pos.x+x*step,-4.38,4.38),nz=clamp(pos.z+z*step,-5.15,9)
- const blocked=(a,b)=>(a< -2.02&&b<-.32)||(a< -3.25&&b>1.35&&b<2.7)
- if(target&&blocked(target.x,target.z))target.x=-1.8
- if(target&&blocked(nx,nz)){
- if(nz<0&&target.z>0)nz=pos.z
- nx=pos.x+Math.min(step*len,-1.8-pos.x)
- }
- if(!blocked(nx,pos.z))pos.x=nx
- if(!blocked(pos.x,nz))pos.z=nz
+ const f=az+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=ax+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
+ const step=d*(down('ShiftLeft','ShiftRight')?9:3.8)/Math.max(1,Math.hypot(f,r))
+ move(pos,(r*Math.cos(yaw)-f*Math.sin(yaw))*step,(-r*Math.sin(yaw)-f*Math.cos(yaw))*step,solid)
  eye.position.copy(pos);eye.rotation.set(pitch,yaw,0,'YXZ')
- eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix();eye.updateMatrixWorld()
- near=-1;let best=2.15
- markers.forEach((m,i)=>{
- const v=m.clone().project(eye),b=pins[i],dist=Math.hypot(pos.x-m.x,pos.z-m.z)
- if(dist<best){best=dist;near=i}
- b.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.95
- b.style.left=(v.x+1)*50+'%';b.style.top=(1-v.y)*50+'%'
- })
- const msg=near>=0?'E  /  '+clues[near][0]:target?'Walking…':''
- if(hint.textContent!==msg)hint.textContent=msg
- document.getElementById('tips').hidden=t-started>12000
+ eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()
 }
 let last=0
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -238,14 +226,14 @@ renderer.setAnimationLoop(t=>{
  attr.needsUpdate=true
  }
  rain.visible=!still
- if(active()){
+ if(active){
  update(d,t)
  if(rain.parent!==city)city.add(rain)
- rain.position.set(0,0,11)
+ rain.position.set(pos.x,0,pos.z+11)
  renderer.render(city,eye)
  }else{
  if(rain.parent!==scene)scene.add(rain)
- rain.position.z=0
+ rain.position.set(0,0,0)
  renderer.render(scene,camera)
  }
 })
