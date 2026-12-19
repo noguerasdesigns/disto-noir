@@ -45,5 +45,5 @@ export function cinema(renderer,city,eye){
  c+=.024*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5);
  gl_FragColor=vec4(c,1.);
  }` })))
- return ()=>{renderer.setRenderTarget(frame);renderer.render(city,eye);renderer.setRenderTarget(null);renderer.render(screen,camera)}
+ return (world=city)=>{renderer.setRenderTarget(frame);renderer.render(world,eye);renderer.setRenderTarget(null);renderer.render(screen,camera)}
 }

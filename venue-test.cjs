@@ -1,0 +1,25 @@
+const {chromium}=require('playwright')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({reducedMotion:'reduce'})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ await p.goto(process.argv[2]||'http://127.0.0.1:8197/')
+ await p.getByText('Enter city').click()
+ await p.keyboard.down('Shift')
+ await p.keyboard.down('a');await p.waitForTimeout(700);await p.keyboard.up('a')
+ await p.keyboard.down('w')
+ await p.getByText('Enter Ocho Nights').waitFor({timeout:8000})
+ await p.keyboard.up('w');await p.keyboard.up('Shift')
+ await p.getByText('Enter Ocho Nights').click({timeout:4000})
+ await p.waitForLoadState('networkidle')
+ await p.locator('#sound').click()
+ await p.waitForTimeout(900)
+ await p.screenshot({path:'/tmp/disto-club.jpg'})
+ await p.getByText('Exit to street').click()
+ if(errors.length)throw Error(errors.join('\n'))
+ console.log('Club entry, models, sound toggle and exit passed')
+ }finally{await b.close()}
+})()
