@@ -7,3 +7,5 @@ A first-person, one-square-mile noir city built with Three.js. Walk with WASD or
 The 1,609.344 m square world uses a deterministic 40 × 40 grid of blocks. The engine assembles dry streets, raised sidewalks, recessed retail bays, towers, trees, vehicles and pedestrians from 3D geometry. Architecture is exterior-only and people are stationary. There are no missions or dialogue. The menu renders the same scene as gameplay. The earlier illustrated title image is retained as project artwork.
 
 Serve locally with `python3 -m http.server 8197` and visit http://localhost:8197. After `npm ci`, run `npm test` with Chrome installed and the server running. Tests cover 78 street crossings, controls and minimap movement. Three.js, Anton and IBM Plex Mono licenses are included.
+
+The neon edition uses [Poly Haven materials and panoramic photography](materials/README.md) on 3D surfaces and behind individual window bays. The distant skyline uses an illustrated environment dome. Approaching a building reveals modeled trim, railings, canopies, drainage pipes and ventilation. Shop interiors are visual only. Rain and ground reflections remain off.

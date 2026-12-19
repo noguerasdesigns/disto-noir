@@ -1,16 +1,17 @@
 import * as T from './three.js'
+import {finishes} from './finishes.js'
 import {frontage} from './architecture.js'
 import {streets,tree} from './street.js'
 import {drawMap} from './map.js'
-const renderer=new T.WebGLRenderer({antialias:true})
+const renderer=new T.WebGLRenderer({powerPreference:"high-performance"})
 world.append(renderer.domElement)
 function resize(){renderer.setSize(innerWidth,innerHeight)}
 resize()
 addEventListener('resize',resize)
 const city=new T.Scene(), eye=new T.PerspectiveCamera(64,1,.06,125)
-city.background=new T.Color(0x101426)
-city.fog=new T.FogExp2(0x161c30,.015)
-const pink=0xf3212b, cyan=0xa8cce0,ink=0x10121b
+city.background=new T.Color(0x190c31)
+city.fog=new T.FogExp2(0x932669,.013)
+const pink=0xff1553, cyan=0x59edff,ink=0x10121b
 const cube=new T.BoxGeometry(), mats=new Map()
 function mesh(g,c,x,y,z,parent=city){
  if(!mats.has(c))mats.set(c,new T.MeshBasicMaterial({color:c}))
@@ -30,12 +31,16 @@ function batch(cap,material,g=cube){
 import {carGeometry,enamel} from './cars.js'
 import {locals} from './cast.js'
 import {aerial,cable} from './highrise.js'
+import {skyline,cinema} from './atmosphere.js'
+const placeSky=skyline(city),renderView=cinema(renderer,city,eye)
 const placePeople=locals(city)
 const cars=[0,1,2].map(i=>batch(110,enamel,carGeometry(i)))
 const moveSky=aerial(city,cars[1])
 const walks=batch(60,streets(city))
-city.add(new T.HemisphereLight(0xe2eaff,0x858398,1.1))
-const key=new T.DirectionalLight(0xffe8d9,1.5);key.position.set(4,7,3);city.add(key)
+city.add(new T.HemisphereLight(0xcacbff,0x995eaa,1.14))
+const key=new T.DirectionalLight(0x99bafa,1.68);key.position.set(4,7,3);city.add(key)
+const vents=batch(580,new T.MeshLambertMaterial(),new T.CylinderGeometry(1,1,1,24).rotateX(Math.PI/2))
+const pipes=batch(1400,new T.MeshPhongMaterial({shininess:24}),new T.CylinderGeometry(1,1,1,12))
 const dark=batch(128,new T.MeshBasicMaterial({color:0x02010a,transparent:true,opacity:.88}),new T.CylinderGeometry(1,1,.007,24))
 const rims=batch(200,new T.MeshBasicMaterial(),new T.TorusGeometry(1,.018,6,42).rotateX(Math.PI/2))
 const masts=batch(250,new T.MeshBasicMaterial(),new T.CylinderGeometry(.7,1,1,12))
@@ -52,15 +57,15 @@ const blocks=[]
 const lights=[0,1,2,3].map(()=>{const l=new T.PointLight(0xff1720,0,7,1.7);city.add(l);return l})
 let sources=[]
 const leaves=batch(260,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),tree())
-const labels=['MERIDIAN','HOTEL','夜 市','NOODLES','ARCADE','CINEMA','地下鉄','TAXI','JAZZ','VINYL','MOTEL','電 気']
-const palette=[0xa5d7ff,0xff1b21,0xf33831,0xe31c22,0xf82029]
+const labels=['MERIDIAN','HOTEL','夜市場','NOODLES','ARCADE','CINEMA','地下鉄','TAXI','JAZZ','VINYL','MOTEL','電 気']
+const palette=[0xff2357,0x974dff,0x14e9ff,0xff29ae,0xff5b32]
 const signs=labels.map((t,i)=>{
  const a=document.createElement('canvas');a.width=224;a.height=768
- const c=a.getContext('2d');c.fillStyle='#14090b';c.fillRect(0,0,224,768)
+ const c=a.getContext('2d');c.fillStyle='#0a0419';c.fillRect(0,0,224,768)
  c.strokeStyle=c.shadowColor=i===1?'#ff1137':'#'+palette[i%5].toString(16);c.shadowBlur=26;c.lineWidth=8
  c.strokeRect(8,8,208,752);c.lineWidth=3;c.strokeRect(19,19,186,730)
  c.textAlign='center';c.textBaseline='middle';c.font='900 '+Math.min(154,645/t.length)+'px sans-serif'
- c.fillStyle=i===1?'#ffefdf':'#efefed'
+ c.fillStyle=i===1?'#ffefdf':'#e8d5ff'
  ;[...t].forEach((l,j)=>{for(let n=0;n<3;n++)c.fillText(l,112,38+692*(j+.5)/t.length,170)})
  const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace
  return batch(800,new T.MeshBasicMaterial({map,side:T.DoubleSide}),new T.PlaneGeometry())
@@ -77,7 +82,7 @@ function build(){
  if(ix===X&&iz===Z)return
  ix=X;iz=Z;solid=[];placePeople(pos.x,pos.z)
  sources=[];let slot=0
- const all=[screens,glow,masts,rims,dark,wires,walks,...cars,props,leaves,...signs]
+ const all=[vents,pipes,screens,glow,masts,rims,dark,wires,walks,...cars,props,leaves,...signs]
  for(const b of all)b.count=0
  const part=(...a)=>put(props,...a)
  for(let i=X-3;i<=X+3;i++)for(let j=Z-3;j<=Z+3;j++){
@@ -91,16 +96,16 @@ function build(){
  part(i*40+20,8,z,40,1.13,2.4,ink)
  for(let a of [-1,1]){
  part(i*40+20,8.42,z+a*1.23,40,.11,.09,pink)
- part(i*40+20,7.49,z+a*1.23,40,.035,.09,0x394158)
+ part(i*40+20,7.49,z+a*1.23,40,.035,.09,0x557eea)
  for(let k=0;k<16;k++){
  part(i*40+1.25+2.5*k,8.96,z+a, .064,1,.06,ink)
- part(i*40+1.25+2.5*k,8.05,z+a*1.22,1.85,.09,.06,0x833034)
+ part(i*40+1.25+2.5*k,8.05,z+a*1.22,1.85,.09,.06,0xe42075)
  }
  part(i*40+20,9.42,z+a,40,.075,.09,ink)
  }
  }
  for(const {kind,x,z,w,d,h,seed} of items){
- const col=palette[Math.floor(seed*5)]
+ const col=x===-12&&z===-12?cyan:palette[Math.floor(seed*5)]
  if(kind==='tower'){
  const hotel=x===12&&z===-12
  const dist=Math.hypot(x-X*40-20,z-Z*40-20)
@@ -112,8 +117,11 @@ function build(){
  group.frustumCulled=true;group.instanceMatrix.setUsage(T.DynamicDrawUsage)
  blocks.push(group)
  }
- const group=blocks[id];group.count=0;group.visible=true
- frontage({x,z,w,h,seed},(...args)=>put(group,...args),detail)
+ const group=blocks[id];group.count=0;group.visible=true;group.material=finishes[hotel?0:Math.floor(seed*4)]
+ frontage({x,z,w,h,seed},(x,y,z,w,h,d,c,k=0)=>{
+ put(group,x,y,z,w,h,d,c)
+ if(k){color.r+=k*2;group.setColorAt(group.count-1,color)}
+ },detail)
  group.instanceMatrix.needsUpdate=true;group.instanceColor.needsUpdate=true
  group.boundingSphere=new T.Sphere(new T.Vector3(x,h/2,z),Math.hypot(w*.8,h/2+1))
  part(x,h,z,w+.3,.35,d+.3,ink)
@@ -127,13 +135,28 @@ function build(){
  put(masts,x,h+7,z,1.76,5,1.76,0x212435)
  for(let k=0;k<2;k++)put(rims,x,h+5.5+k*.6,z,3.55,3,3.55,k?cyan:pink)
  }
- const sign=signs[hotel?1:Math.floor(seed*signs.length)]
+ const sign=signs[hotel?1:x===-12&&z===-12?2:Math.floor(seed*signs.length)]
  const side=x>i*40+20?1:-1
  if(hotel||seed>.92){
  const a=z>j*40+20?1:-1
  mat.makeRotationY(a>0?0:Math.PI).scale(new T.Vector3(5.5,9.2,1)).setPosition(x,8.7,z+a*(w*.5+1.02))
  screens.setMatrixAt(screens.count++,mat)
  part(x,8.7,z+a*(w*.5+.917),5.75,9.5,.18,ink)
+ }
+ if(detail===2){
+ const xx=x+side*(w*.5+.13)
+ for(let k=0;k<3;k++){
+ const zz=z-w*.5+.33+k*.21
+ put(pipes,xx,5,zz,.067,10,.067,k===2?0x876651:0x414659)
+ for(let m=1;m<=4;m++)put(pipes,xx,m*2.1,zz,.083,.065,.083,0x101320)
+ }
+ for(let level=0;level<3&&level*3.14+5<h;level++){
+ const zz=z+3.18,yy=4.67+level*3.14
+ part(xx,yy,zz,.45,.72,1.17,0x515865)
+ mat.makeRotationY(Math.PI/2).scale(new T.Vector3(.29,.29,.08)).setPosition(xx+side*.24,yy,zz+.18)
+ vents.setMatrixAt(vents.count,mat);vents.setColorAt(vents.count++,color.setHex(0x090917))
+ for(let q=-4;q<=4;q++)part(xx+side*.293,yy+q*.06,zz+.18,.02,.018,.55,0x5b5a66)
+ }
  }
  if(seed>.3||hotel){
  const bx=x+side*(w*.5+.91)
@@ -146,11 +169,11 @@ function build(){
  sign.setMatrixAt(sign.count++,mat)
  }
  if(hotel){
- sources.push({x:5.1,y:2.73,z:-10,c:0xff240c})
- put(glow,4.35,2.7,z,5,7,1,0xff2610)
+ sources.push({x:5.1,y:2.73,z:-10,c:0xff1459})
+ put(glow,4.35,2.7,z,5,7,1,0xff185f)
  part(5.24,3.25,z,1.69,.44,6.5,ink)
- for(let l=0;l<3;l++)part(4.38,3.1+l*.145,z,.05,.064,6.45,0xff2027)
- for(let l=-2;l<=2;l++)part(5.23,3,z+l,1.52,.066,.27,0xffd285)
+ for(let l=0;l<3;l++)part(4.38,3.1+l*.145,z,.05,.064,6.45,0xff185f)
+ for(let l=-2;l<=2;l++)part(5.23,3,z+l,1.52,.066,.27,0xffccb6)
  }
  }else if(kind==='car'){
  if(Math.hypot(x-pos.x,z-pos.z)>94)continue
@@ -185,7 +208,7 @@ for(const s of [-1,1]){
  box(s*(limit+1),2,0,1,.08,1612,pink);box(0,2,s*(limit+1),1612,.08,1,pink)
 }
 const keys=new Set(),start=main.querySelector('button'),title=main.querySelector('section')
-let active=false,yaw=-.128,pitch=.042,drag,joy,ax=0,az=0
+let active=false,yaw=-.163,pitch=.145,drag,joy,ax=0,az=0
 function reset(){keys.clear();drag=joy=null;ax=az=0;const i=main.querySelector('i');if(i)i.style.transform=''}
 function pause(){
  active=false;reset();document.exitPointerLock?.()
@@ -245,20 +268,21 @@ function update(d){
  lights.forEach((l,i)=>{
  const q=sources[i]
  if(!q){l.intensity=0;return}
- l.position.set(q.x,q.y,q.z);l.color.setHex(q.c);l.intensity=20
+ l.position.set(q.x,q.y,q.z);l.color.setHex(q.c);l.intensity=42
  })
  drawMap(pos,yaw,solid)
  eye.position.copy(pos);eye.rotation.set(pitch,yaw,0,'YXZ')
  eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()
 }
 let last=0,lastView=0
+T.DefaultLoadingManager.onLoad=()=>{lastView=0}
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches
 renderer.setAnimationLoop(t=>{
  const d=Math.min(.09,(t-last)/1000)
  last=t
- if(active||!lastView||lastView!==innerWidth+innerHeight){
+ if(active||t<12000||!lastView||lastView!==innerWidth+innerHeight){
  lastView=innerWidth+innerHeight
  update(active?d:0)
- moveSky(pos,still?0:t);renderer.render(city,eye)
+ moveSky(pos,still?0:t);placeSky(pos);renderView()
  }
 })

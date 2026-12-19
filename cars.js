@@ -79,16 +79,20 @@ export function carGeometry(type){
  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
  return g
 }
+const carEnv=new T.TextureLoader().load('materials/horizon.jpg');carEnv.colorSpace=T.SRGBColorSpace;carEnv.wrapS=T.MirroredRepeatWrapping
 export const enamel=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 enamel.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 N;varying vec3 V;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nN=mat3(instanceMatrix)*normal; V=cameraPosition-(instanceMatrix*vec4(position,1.)).xyz;')
- s.fragmentShader='varying vec3 N;varying vec3 V;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ s.uniforms.environment={value:carEnv}
+ s.fragmentShader='uniform sampler2D environment;varying vec3 N;varying vec3 V;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 v=normalize(V);vec3 n=normalize(N);vec3 r=reflect(-v,n);
  float rim=1.-abs(dot(n,v));
+ vec2 uv=vec2(atan(r.x,r.z)*.48+.5,.18+r.y*.34);
+ vec3 skyline=texture2D(environment,uv).rgb;
  float bands=sin(r.x*12.+r.y*7.);
  if(max(diffuseColor.r,diffuseColor.b)<.65){
  diffuseColor.rgb*=.34+step(.15,r.y)*.71;
- diffuseColor.rgb+=vec3(.21,.002,.009)*step(.91,bands)*step(.1,r.y)*.8;
+ diffuseColor.rgb+=vec3(.4,.005,.04)*smoothstep(.75,1.,bands)*smoothstep(-.01,.35,r.y)*.65+skyline*vec3(.33,.37,.54)*(.12+rim*.44);
  diffuseColor.rgb+=vec3(.009,.011,.021)*step(.38,r.y);
  diffuseColor.rgb+=vec3(.092,.02,.027)*smoothstep(.66,.89,rim);
  if(rim>.94)diffuseColor.rgb*=.04;
