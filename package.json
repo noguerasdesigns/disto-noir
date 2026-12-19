@@ -1,0 +1,19 @@
+{
+  "name": "disto-noir",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node test.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
