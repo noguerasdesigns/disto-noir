@@ -37,5 +37,3 @@ main{z-index:3}
 .playing #map{display:block}
 .playing #sound{right:auto;left:85px}
 @media(max-width:650px){#map{width:113px;right:10px;top:10px}}
-#venue-action{position:fixed;z-index:6;bottom:8%;left:50%;transform:translateX(-50%);background:#140a22;border:1px solid #e68bce;color:white;white-space:nowrap}
-.indoors #map{display:none}

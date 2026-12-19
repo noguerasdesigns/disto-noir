@@ -120,7 +120,8 @@ function build(){
  blocks.push(group)
  }
  const group=blocks[id];group.count=0;group.visible=true;group.material=finishes[hotel?0:Math.floor(seed*4)]
- frontage({x,z,w,h,seed},(x,y,z,w,h,d,c,k=0)=>{
+ const venue=districtVenues.isVenue(x,z)
+ frontage({x,z,w,h,seed,venue},(x,y,z,w,h,d,c,k=0)=>{
  put(group,x,y,z,w,h,d,c)
  if(k){color.r+=k*2;group.setColorAt(group.count-1,color)}
  },detail)
@@ -212,19 +213,8 @@ for(const s of [-1,1]){
 const keys=new Set(),start=main.querySelector('button'),title=main.querySelector('section')
 let active=false,yaw=-.163,pitch=.145,drag,joy,ax=0,az=0
 function reset(){keys.clear();drag=joy=null;ax=az=0;const i=main.querySelector('i');if(i)i.style.transform=''}
-let streetHeading=0
-function useVenue(){
- if(!active||districtVenues.prompt.hidden)return
- const inside=districtVenues.inside
- if(!districtVenues.action(pos))return
- if(inside)yaw=streetHeading
- else{streetHeading=yaw;yaw=0}
- pitch=0;reset()
-}
-districtVenues.prompt.onclick=useVenue
 function pause(){
- if(districtVenues.inside){districtVenues.action(pos);yaw=streetHeading}
- districtVenues.hide()
+ districtVenues.step({x:Infinity,z:Infinity},audio,0)
  active=false;reset();document.exitPointerLock?.()
  document.body.className='';main.replaceChildren(title);start.textContent='Resume  →'
 }
@@ -239,7 +229,7 @@ addEventListener('keydown',e=>{
  if(e.code.startsWith('Arrow'))e.preventDefault()
  keys.add(e.code)
  if(e.repeat)return
- if(e.code==='KeyE')useVenue()
+
  if(e.code==='KeyP'||e.code==='Escape'&&!document.pointerLockElement)pause()
  if(e.code==='KeyM'){
  if(document.pointerLockElement)document.exitPointerLock()
@@ -272,23 +262,22 @@ main.onpointerup=main.onpointercancel=e=>{
  }
 }
 function update(d,t){
- if(!districtVenues.inside)build()
+ build()
  const down=(a,b)=>Number(keys.has(a)||keys.has(b))
  const f=az+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=ax+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  const step=d*(down('ShiftLeft','ShiftRight')?9:3.8)/Math.max(1,Math.hypot(f,r))
  const dx=(r*Math.cos(yaw)-f*Math.sin(yaw))*step,dz=(-r*Math.sin(yaw)-f*Math.cos(yaw))*step
- if(!districtVenues.inside)move(pos,dx,dz,solid)
- if(active)districtVenues.step(pos,dx,dz,audio,t)
- document.body.classList.toggle('indoors',districtVenues.inside)
+ move(pos,dx,dz,districtVenues.collision(solid,pos))
+ if(active)districtVenues.step(pos,audio,t)
  const curb=Math.min(Math.abs(pos.x-40*Math.round(pos.x/40)),Math.abs(pos.z-40*Math.round(pos.z/40)))
- if(!districtVenues.inside)pos.y=1.6+.152*T.MathUtils.smoothstep(curb,4.16,4.55)
+ pos.y=1.6+.152*T.MathUtils.smoothstep(curb,4.16,4.55)
  sources.sort((a,b)=>((a.x-pos.x)**2+(a.z-pos.z)**2)-((b.x-pos.x)**2+(b.z-pos.z)**2))
  lights.forEach((l,i)=>{
  const q=sources[i]
  if(!q){l.intensity=0;return}
  l.position.set(q.x,q.y,q.z);l.color.setHex(q.c);l.intensity=42
  })
- if(!districtVenues.inside)drawMap(pos,yaw,solid)
+ drawMap(pos,yaw,solid)
  eye.position.copy(pos);eye.rotation.set(pitch,yaw,0,'YXZ')
  eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()
 }
@@ -301,6 +290,6 @@ renderer.setAnimationLoop(t=>{
  if(active||t<12000||!lastView||lastView!==innerWidth+innerHeight){
  lastView=innerWidth+innerHeight
  update(active?d:0,t)
- moveSky(pos,still?0:t);placeSky(pos);renderView(districtVenues.scene)
+ moveSky(pos,still?0:t);placeSky(pos);renderView()
  }
 })

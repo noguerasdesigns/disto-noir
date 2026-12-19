@@ -2,7 +2,7 @@ import * as T from '../three.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {BUSINESS_CATALOG,businessPlan,businessPropParts} from './catalog.js'
-import {move,district} from '../city.mjs'
+import {district} from '../city.mjs'
 
 const venues=[
  ['Ocho Nights','nightclub',-6,-12,0xff257d,['bully','coco','blondie'],122],
@@ -44,12 +44,12 @@ function actor(id,scene,x,z,turn){
 function room(v,index){
  if(cached.has(v))return cached.get(v)
  const [name,category,,,color,cast,bpm]=v
- const scene=new T.Scene(),solid=[],tiles=[]
- scene.background=new T.Color(0x090819)
+ const scene=new T.Group(),solid=[],tiles=[]
+
  const mat=new Map()
  function box(x,y,z,w,h,d,color,hit=false,lit=false,shape=boxGeo){
  const key=color+'/'+lit
- if(!mat.has(key))mat.set(key,lit?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.8}))
+ if(!mat.has(key))mat.set(key,lit?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.8,emissive:color,emissiveIntensity:.27}))
  const m=new T.Mesh(shape,mat.get(key));m.position.set(x,y,z);m.scale.set(w,h,d);scene.add(m)
  if(hit)solid.push({x,z,w,d})
  return m
@@ -57,11 +57,15 @@ function room(v,index){
  box(0,-.18,-8,13,.36,16,0x292533)
  box(0,4.5,-8,13,.4,16,0x171222)
  box(-6.3,2.2,-8,.4,4.4,16,0x302435,true);box(6.3,2.2,-8,.4,4.4,16,0x302435,true)
- box(0,2.2,-16,13,4.4,.4,0x302435,true);box(0,2.2,0,13,4.4,.36,0x262334,true)
- scene.add(new T.HemisphereLight(0xf7d9ff,0x4e365d,1.55))
+ box(0,2.2,-16,13,4.4,.4,0x302435,true)
+ for(const side of [-1,1]){
+  box(side*3.99,2.2,0,4.7,4.4,.36,0x262334,true)
+  box(side*1.65,1.45,.05,.135,2.9,.22,color,false,true)
+ }
+ box(0,3.65,0,3.35,1.5,.36,0x262334)
+ box(0,2.94,.05,3.35,.1,.21,color,false,true)
  for(const z of [-3,-8,-13]){
  box(0,4.21,z,8,.065,.11,color,false,true)
- const lamp=new T.PointLight(color,30,10,1.65);lamp.position.set(0,3.5,z);scene.add(lamp)
  }
  const sign=label(name,color,1024,144)
  sign.scale.set(8,1.12,1);sign.position.set(0,3.4,-15.75);scene.add(sign)
@@ -118,35 +122,41 @@ function music(context,r){
  source.buffer=loops.get(r.index);source.loop=true;source.connect(gain).connect(context.destination);source.start()
 }
 export function nightlife(city){
- const prompt=document.createElement('button');prompt.id='venue-action';prompt.hidden=true;document.body.append(prompt)
- const markers=venues.map(v=>{
- const side=v[7]??(v[2]<0?1:-1)
- const m=label(v[0],v[4]);m.position.set(v[2]+side*.34,2.93,v[3])
- m.rotation.y=side*Math.PI/2;m.scale.set(4.5,.75,1);city.add(m);return m
- })
- const p=new T.Vector3(),saved=new T.Vector3();let nearest=null,current=null
+ const locations=venues.map(v=>{
+  const side=v[7]??(v[2]<0?1:-1)
+  const tower=district(Math.floor(v[2]/40),Math.floor(v[3]/40)).find(o=>o.kind==='tower'&&o.z===v[3]&&Math.abs(Math.abs(o.x-v[2])-o.w/2)<.6)
+  if(!tower)return null
+  const door=tower.x+side*tower.w/2
+  const sign=label(v[0],v[4]);sign.position.set(door+side*.3,3.42,v[3]);sign.rotation.y=side*Math.PI/2;sign.scale.set(4.5,.75,1);city.add(sign)
+  return {v,tower,side,door,sign,room:null,colliders:[]}
+ }).filter(Boolean)
+ let current=null
  return {
-  get scene(){return current?.scene||city},get inside(){return !!current},
-  hide(){prompt.hidden=true},
-  action(pos){
-   if(current){current=null;pos.copy(saved);if(source){source.stop();source=null};return true}
-   if(!nearest)return false
-   const v=nearest;current=room(v,venues.indexOf(v));saved.copy(pos);pos.set(0,1.65,-1.42);return true
-  },
-  step(pos,dx,dz,context,t){
-   if(current){
-    move(pos,dx,dz,current.solid);pos.x=T.MathUtils.clamp(pos.x,-5.8,5.8);pos.z=T.MathUtils.clamp(pos.z,-15.5,-.65)
-    if(context?.state==='running'&&current.bpm&&!source)music(context,current)
-    if(current.bpm)current.tiles.forEach((tile,i)=>tile.material.color.copy(current.color).multiplyScalar(.18+.6*Math.exp(-6*((t*current.bpm/60000+i*.08)%1))))
-    prompt.hidden=pos.z<-2.8;prompt.textContent='E · Exit to street';return
+  isVenue(x,z){return locations.some(o=>o.tower.x===x&&o.tower.z===z)},
+  collision(items,pos){
+   const result=items.filter(o=>o.kind!=='tower'||!this.isVenue(o.x,o.z))
+   for(const l of locations){
+    const {tower,door,v,side}=l
+    const near=Math.hypot(pos.x-door,pos.z-v[3])<49
+    l.sign.visible=near
+    if(near&&!l.room){
+     const r=l.room=room(v,venues.indexOf(v)),w=tower.w/13,d=tower.d/16
+     r.scene.position.set(door,.152,v[3]);r.scene.rotation.y=side*Math.PI/2;r.scene.scale.set(w,.825,d)
+     city.add(r.scene)
+     l.colliders=r.solid.map(p=>({x:door+side*p.z*d,z:v[3]-side*p.x*w,w:p.d*d,d:p.w*w}))
+    }
+    if(l.room)l.room.scene.visible=near
+    if(near)result.push(...l.colliders)
    }
-   nearest=null
-   let closest=3.1
-   venues.forEach((v,i)=>{
-    const distance=Math.hypot(pos.x-v[2],pos.z-v[3]);markers[i].visible=distance<74
-    if(distance<closest){nearest=v;closest=distance}
-   })
-   prompt.hidden=!nearest;prompt.textContent=nearest?'E · Enter '+nearest[0]:''
-  },prompt
+   return result
+  },
+  step(pos,context,t){
+   const location=locations.find(l=>l.room&&(l.door-pos.x)*l.side>.23&&Math.abs(pos.x-l.tower.x)<l.tower.w/2&&Math.abs(pos.z-l.v[3])<l.tower.d/2)
+   const next=location?.room
+   if(next!==current){if(source){source.stop();source=null};current=next}
+   if(!current?.bpm)return
+   if(context?.state==='running'&&!source)music(context,current)
+   current.tiles.forEach((tile,i)=>tile.material.color.copy(current.color).multiplyScalar(.18+.6*Math.exp(-6*((t*current.bpm/60000+i*.08)%1))))
+  }
  }
 }

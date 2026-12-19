@@ -1,15 +1,16 @@
 export function frontage(o,part,detail){
- const {x,z,w,h,seed}=o
+ const {x,z,w,h,seed,venue}=o
  const dark=0x10121b,steel=0x353948,wall=[0x625967,0x514553,0x57566b,0x4e485e][Math.floor(seed*4)]
  const accent=seed>.21?0xff1759:0x26dbff
  // A recessed ground floor, with real piers, lintels and window bays.
- part(x,1.93,z,w-2.24,3.86,w-2.24,dark)
+ if(!venue)part(x,1.93,z,w-2.24,3.86,w-2.24,dark)
  part(x,(h+3.8)/2,z,w-.46,h-3.8,w-.46,wall,1)
  const half=w/2
  for(let side=0;side<4;side++){
  const sign=side%2?-1:1
  const bay=(u,y,r,a,b,c,color,k=0)=>side<2?
  part(x+u,y,z+sign*(half+r),a,b,c,color,k):part(x+sign*(half+r),y,z+u,c,b,a,color,k)
+ if(!venue){
  bay(0,3.57,-.4,w,.62,1.32,steel)
  bay(0,3.91,-.1,w+.12,.13,.74,dark)
  for(let k of [-1,1]){
@@ -36,6 +37,7 @@ export function frontage(o,part,detail){
  bay(0,3.26,.25,3.54,.23,1.23,dark)
  for(let l of [-1,0,1])bay(l,3.125,.34,.69,.035,.31,0xffe2b0)
  bay(-half+.45,1.65,.01,.106,3.3,.13,0x171923)
+ }
  }
  for(let y=5.48,level=0;y<h-.88;y+=3.14,level++){
  const close=detail>0&&level<6
