@@ -11,7 +11,7 @@ const snap=async n=>p.screenshot({path:'/tmp/d'+width+n+'.jpg'})
 await snap(0)
 console.log(width,await p.locator('canvas').count())
 let c=t=>p.getByRole('button',{name:t}).last().click({timeout:3000})
-await c('Start case');await c('Back to alley');await snap(1)
+await c('Start case');await c('Back to alley');await snap(1);if(await p.locator('body.pc').count())await c('Illustrated view')
 for(let i=0;i<5;i++){await p.locator('.p'+i).click({timeout:3000});await c('Back to alley')}
 await p.reload();await c('Continue');await c('Notebook')
 for(let t of ['Iris','Sol','Ren']){await c(t);await c('Notebook')}

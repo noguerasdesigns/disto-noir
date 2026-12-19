@@ -54,10 +54,23 @@ function menu(){
  const fresh=stage!==1
  if(fresh){found.clear();asked.clear()}
  stage=1;save();street()
- if(fresh)show('The midnight negative',intro+' Pan sideways if needed. Inspect the marked objects, then open your notebook to question the suspects.',[],'CASE 01   /   00:19')
+ if(fresh)show('The midnight negative',intro+' In 3D, use WASD or arrows to walk, drag to look, and press E nearby. You can also click a marker to walk to it. Inspect the marked objects, then open your notebook to question the suspects.',[],'CASE 01   /   00:19')
  },'primary'))
 }
+let walking=matchMedia('(pointer:fine)').matches
 function street(){
+ if(walking&&window.walkAlley){
+ document.body.className='playing pc'
+ main.innerHTML='<header><small>CASE 01</small><br>Meridian Alley</header><div id="tips">WASD / Arrows · Move　 Drag or M · Look　 Click · Walk　 E · Inspect　 N · Notes</div><output></output><footer></footer>'
+ const notes=btn('Notebook  '+found.size+'/5',book,'primary')
+ main.querySelector('footer').append(btn('Menu',menu),btn('Illustrated view',()=>{walking=false;street()}),notes)
+ walkAlley(i=>{
+ found.add(i);save();notes.textContent='Notebook  '+found.size+'/5'
+ show(...clues[i],[btn('Notebook',book)])
+ })
+ return
+ }
+
  document.body.className='playing'
  main.innerHTML='<div class="scene"></div><header><small>CASE 01</small><br>Meridian Alley</header><footer></footer>'
  clues.forEach(([name,body],i)=>{
@@ -72,7 +85,7 @@ function street(){
  main.append(arrow)
 }
 main.onscroll=syncPan
-main.scrollLeft=main.scrollWidth*.32-innerWidth/2;syncPan();main.querySelector('footer').append(btn('Menu',menu),btn('Notebook  '+found.size+'/5',book,'primary'))
+main.scrollLeft=main.scrollWidth*.32-innerWidth/2;syncPan();main.querySelector('footer').append(btn('Menu',menu),...(window.walkAlley?[btn('3D',()=>{walking=true;street()})]:[]),btn('Notebook  '+found.size+'/5',book,'primary'))
 }
 function syncPan(){
  if(!main.querySelector('.left'))return

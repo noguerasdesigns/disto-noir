@@ -48,3 +48,14 @@ p{font:17px/1.48 system-ui}
 .left{left:0}
 @media(max-aspect-ratio:1/1) and (min-height:720px){.p3{top:90%}}
 @media(max-height:550px){footer{left:auto;right:8px;bottom:6px}footer button{padding:10px;font-size:12px}.p3{top:91%;left:44%}}
+.pc main{touch-action:none;overflow:hidden;cursor:crosshair}
+.pc canvas{z-index:0}
+.pc footer{left:50%;transform:translateX(-50%);width:max-content;right:auto}
+.pc header,#tips,output{pointer-events:none}
+#tips,output{position:fixed;left:50%;transform:translateX(-50%);background:#090616df;padding:10px 15px;font-size:13px;text-align:center;width:max-content;max-width:65%}
+#tips{top:22px}
+output{bottom:84px;color:#ffedce;border-left:4px solid var(--red);font-size:16px}
+output:empty{display:none}
+.pc .pin{font-size:18px;width:34px;height:34px;box-shadow:0 0 0 4px #ff22584a;top:0;left:0}
+@media(max-width:1100px){#tips{top:100px;font-size:11px}.pc footer button{padding:12px 7px;font-size:11px}}
+.locked main:after{content:"";position:fixed;left:50%;top:50%;background:#fff;width:5px;height:5px;border-radius:50%;box-shadow:0 0 3px black;pointer-events:none}
